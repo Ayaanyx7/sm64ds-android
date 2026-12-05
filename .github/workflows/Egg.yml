@@ -22,17 +22,17 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
 
-      - name: Add upstream remotes and fetch
+      - name: Shallow fetch upstream main
         run: |
-          git remote add decomp-upstream https://github.com/tangosdev/sm64ds-decomp
-          git fetch --all
+          git remote add decomp-upstream https://github.com/tangosdev/sm64ds-decomp || true
+          git fetch --depth=1 decomp-upstream main
 
       - name: Attempt merge into main
         id: merge
         continue-on-error: true
         run: |
-          git merge android-upstream/main --no-edit
-          git merge decomp-upstream/main --no-edit
+          git merge --allow-unrelated-histories decomp-upstream/main --no-edit
+
 
       - name: Push clean merge
         if: steps.merge.outcome == 'success'
