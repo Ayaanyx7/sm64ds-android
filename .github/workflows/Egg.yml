@@ -1,0 +1,55 @@
+name: Sync Upstream Repos
+
+on:
+  workflow_dispatch: # Allows manual trigger from the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+
+      - name: Add upstream remotes and fetch
+        run: |
+          git remote add android-upstream https://github.com
+          git remote add decomp-upstream https://github.com
+          git fetch --all
+
+      - name: Attempt merge into main
+        id: merge
+        continue-on-error: true
+        run: |
+          git merge android-upstream/main --no-edit
+          git merge decomp-upstream/main --no-edit
+
+      - name: Push clean merge
+        if: steps.merge.outcome == 'success'
+        run: git push origin main
+
+      - name: Create conflict PR on failure
+        if: steps.merge.outcome == 'failure'
+        run: |
+          git merge --abort || true
+          git checkout -b sync-decomp-conflict
+          git merge -X ours decomp-upstream/main --no-edit || true
+          git push -f origin sync-decomp-conflict
+          gh pr create \
+            --title "Upstream Sync: tangosdev/sm64ds-decomp (Needs Review)" \
+            --body "Automated sync encountered conflicts or needs ARM64/hostgen verification before merging into main." \
+            --base main \
+            --head sync-decomp-conflict || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
