@@ -24,8 +24,7 @@ jobs:
 
       - name: Add upstream remotes and fetch
         run: |
-          git remote add android-upstream https://github.com
-          git remote add decomp-upstream https://github.com
+          git remote add decomp-upstream https://github.com/tangosdev/sm64ds-decomp
           git fetch --all
 
       - name: Attempt merge into main
